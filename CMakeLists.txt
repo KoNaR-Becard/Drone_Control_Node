@@ -10,7 +10,7 @@ find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(px4_msgs REQUIRED)
 
-add_executable(drone_controller src/drone_controller.cpp)
+add_executable(drone_controller src/drone_control_node.cpp)
 ament_target_dependencies(drone_controller rclcpp geometry_msgs px4_msgs)
 
 if(BUILD_TESTING)
