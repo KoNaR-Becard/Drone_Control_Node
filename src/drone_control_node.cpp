@@ -94,11 +94,13 @@ private:
     void controlLoop()
     {
 
-        if (offboard_counter == 10)
+        if (offboard_counter == 200)
         {
             this->publishVehicleCommand(px4_msgs::msg::VehicleCommand::VEHICLE_CMD_DO_SET_MODE, 1.0, 6.0);
 
             this->arm();
+            double start_timeout = this->get_parameter("start_timeout").as_double();
+            this->start_timeout_tick = static_cast<uint32_t>(start_timeout / 0.1f);
         }
 
         publishOffboardControlMode();
@@ -107,14 +109,14 @@ private:
         {
             px4_msgs::msg::TrajectorySetpoint msg{};
             msg.position = {0.0, 0.0, -this->starting_height};
+            msg.velocity = {NAN, NAN, NAN};
             msg.acceleration = {NAN, NAN, NAN};
-            msg.yaw = NAN;
-            msg.yawspeed = 0.0f;
+            msg.yaw = 0.0f;
+            msg.yawspeed = NAN;
             msg.timestamp = this->get_clock()->now().nanoseconds() / 1000;
             this->trajectory_pub_->publish(msg);
 
-            if (abs(this->last_position_z - this->starting_height) < 0.05f)
-            {
+            if (std::abs(this->last_position_z + this->starting_height) < 0.05f){
                 this->startSequence = false;
                 RCLCPP_INFO(this->get_logger(), "Start sequence finished.");
             }
@@ -141,7 +143,7 @@ private:
             }
         }
 
-        if (offboard_counter < 11)
+        if (offboard_counter < 201)
         {
             offboard_counter++;
         }
@@ -152,8 +154,16 @@ private:
         px4_msgs::msg::OffboardControlMode msg{};
         msg.timestamp = this->get_clock()->now().nanoseconds() / 1000;
 
-        msg.position = false;
-        msg.velocity = true;
+        if (this->startSequence)
+        {
+            msg.position = true;
+            msg.velocity = false;
+        }
+        else
+        {
+            msg.position = false;
+            msg.velocity = true;
+        }
         msg.acceleration = false;
         msg.attitude = false;
         msg.body_rate = false;
